@@ -49,7 +49,7 @@
 <button id="giveTabBtn" class="vumcTabBtn" data-tab="give">Give</button>
 </div>
 <section id="tab-services" class="vumcTabPane"><div class="vumcCard">
-<div class="vumcLiveChatHeader"><h3>Choose a Worship Service</h3><p>Switch between the upcoming Traditional and Contemporary broadcasts.</p></div>
+<div class="vumcLiveChatHeader"><h3>Choose a Worship Service</h3><p>Select the 9:30 AM or 10:30 AM worship broadcast.</p></div>
 <div id="serviceChoices" class="service-list" aria-label="Upcoming worship broadcasts">
 <p class="service-intro">Loading scheduled broadcasts…</p>
 </div><div id="serviceStatus" class="service-status" role="status">Choose either service to keep it selected. Otherwise, the player follows the next or live broadcast.</div>
@@ -123,7 +123,7 @@ function renderServiceChoices(){
     const id=streamId(stream);const active=id===currentVideoId;
     btn.setAttribute('aria-pressed',String(active));btn.disabled=!stream;
     const left=document.createElement('span'),name=document.createElement('strong'),date=document.createElement('small'),time=document.createElement('span');
-    name.textContent=kind==='traditional'?'Traditional Worship':'Contemporary Worship';
+    name.textContent=kind==='traditional'?'9:30 AM':'10:30 AM';
     date.textContent=stream?(streamIsLive(stream)?'Live now · ':'')+formatServiceDate(stream):discoveryReady?'No upcoming broadcast found':'Checking YouTube schedule…';
     time.className='service-time';time.textContent=stream?formatServiceTime(stream):(kind==='traditional'?'9:30 AM':'10:30 AM');
     left.append(name,date);btn.append(left,time);
