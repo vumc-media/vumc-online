@@ -49,10 +49,10 @@
 <button id="giveTabBtn" class="vumcTabBtn" data-tab="give">Give</button>
 </div>
 <section id="tab-services" class="vumcTabPane"><div class="vumcCard">
-<div class="vumcLiveChatHeader"><h3>Choose a Worship Service</h3><p>Select the 9:30 AM or 10:30 AM worship broadcast.</p></div>
+<div class="vumcLiveChatHeader"><h3>Choose a Worship Service</h3><p>Select an available worship broadcast.</p></div>
 <div id="serviceChoices" class="service-list" aria-label="Upcoming worship broadcasts">
 <p class="service-intro">Loading scheduled broadcasts…</p>
-</div><div id="serviceStatus" class="service-status" role="status">Choose either service to keep it selected. Otherwise, the player follows the next or live broadcast.</div>
+</div><div id="serviceStatus" class="service-status" role="status">The player follows the next or live broadcast.</div>
 </div></section>
 <section id="tab-notes" class="vumcTabPane" hidden><div class="vumcCard"><iframe id="vumcNotesFrame" loading="lazy" src="https://sermon.versaillesumc.org" title="Sermon Notes"></iframe></div></section>
 <section id="tab-checkin" class="vumcTabPane" hidden><div class="vumcFormCard"><h3>Check In for Worship</h3><p>Let us know you're here through Church Center.</p><a class="vumcSubmitBtn" href="https://versaillesumc.churchcenter.com/people/forms/859778" data-open-in-church-center-modal="true">Check In Now</a><div class="vumcHelp">Available during worship.</div></div></section>
@@ -110,20 +110,24 @@ function serviceKind(stream){
   return null;
 }
 function serviceOptions(streams){
-  const usable=streams.filter(s=>validVideoId(streamId(s))&&(streamIsLive(s)||s.broadcastStatus==='upcoming'||streamTime(s)>Date.now()));
-  const byKind={};
-  for(const s of usable.sort((a,b)=>streamTime(a)-streamTime(b))){const kind=serviceKind(s);if(kind&&(!byKind[kind]||streamIsLive(s)&&!streamIsLive(byKind[kind])))byKind[kind]=s;}
-  return ['traditional','contemporary'].map(kind=>({kind,stream:byKind[kind]}));
+  const usable=streams.filter(s=>validVideoId(streamId(s))&&(streamIsLive(s)||String(s.broadcastStatus).toLowerCase()==='upcoming'&&streamTime(s)>0)).sort((a,b)=>streamTime(a)-streamTime(b));
+  const day=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(streamTime(s)||Date.now()));
+  const first=usable.find(streamIsLive)||usable[0];
+  if(!first)return [];
+  const seen=new Set();
+  return usable.filter(s=>day(s)===day(first)||streamIsLive(s)).filter(s=>{const id=streamId(s);if(seen.has(id))return false;seen.add(id);return true;}).map(stream=>({kind:serviceKind(stream),stream}));
 }
 function renderServiceChoices(){
   const root=el('serviceChoices');root.replaceChildren();
   const options=serviceOptions(discoveredStreams);
+  if(!options.length){const p=document.createElement('p');p.className='service-intro';p.textContent=discoveryReady?'Check back soon for our next worship broadcast.':'Checking upcoming worship broadcasts…';root.append(p);el('serviceStatus').textContent='';return;}
+  el('serviceStatus').textContent=options.length===1?'Showing the available worship broadcast.':'Select a service to switch videos.';
   for(const {kind,stream} of options){
     const btn=document.createElement('button');btn.type='button';btn.className='service-choice';
     const id=streamId(stream);const active=id===currentVideoId;
     btn.setAttribute('aria-pressed',String(active));btn.disabled=!stream;
     const left=document.createElement('span'),name=document.createElement('strong'),date=document.createElement('small'),time=document.createElement('span');
-    name.textContent=kind==='traditional'?'9:30 AM':'10:30 AM';
+    name.textContent=stream.title||'Worship Service';
     date.textContent=stream?(streamIsLive(stream)?'Live now · ':'')+formatServiceDate(stream):discoveryReady?'No upcoming broadcast found':'Checking YouTube schedule…';
     time.className='service-time';time.textContent=stream?formatServiceTime(stream):(kind==='traditional'?'9:30 AM':'10:30 AM');
     left.append(name,date);btn.append(left,time);
@@ -131,7 +135,7 @@ function renderServiceChoices(){
       manualVideoId=id;
       setBroadcast(id);
       renderServiceChoices();
-      el('serviceStatus').textContent='Showing '+name.textContent+'. Select another service to switch videos.';
+      el('serviceStatus').textContent='Showing '+name.textContent+(options.length>1?'. Select another service to switch videos.':'.');
     });
     root.append(btn);
   }
@@ -157,9 +161,9 @@ async function refreshYouTubeBroadcast(){
     if(!data||data.ok===false)throw new Error('YouTube discovery response unavailable');
     discoveredStreams=Array.isArray(data.streams)?data.streams:[];
     discoveryReady=true;
-    const validIds=new Set(discoveredStreams.map(streamId).filter(validVideoId));
+    const validIds=new Set(serviceOptions(discoveredStreams).map(o=>streamId(o.stream)));
     if(manualVideoId&&!validIds.has(manualVideoId))manualVideoId=null;
-    const next=manualVideoId||chooseBroadcast(data);
+    const live=discoveredStreams.find(s=>streamIsLive(s)&&validVideoId(streamId(s)));const next=streamId(live)||manualVideoId||chooseBroadcast(data);if(live)manualVideoId=null;
     if(next)setBroadcast(next);
     renderServiceChoices();
   }catch(e){
