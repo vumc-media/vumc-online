@@ -27,6 +27,7 @@
 .service-choice:hover{border-color:#e9c878}.service-choice[aria-pressed="true"]{background:#35301e;border:2px solid #e9c878;padding:13px}
 .service-choice:disabled{opacity:.6;cursor:default}.service-choice strong{display:block;font-size:14px}.service-choice small{display:block;margin-top:5px;color:#cbd0d7;font-size:12px}.service-choice .service-time{font-size:13px;font-weight:800;color:#f5d68c;white-space:nowrap}
 .service-status{color:#c9cdd6;font-size:12px;line-height:1.5;padding:0 16px 16px}
+.vumcDirectLink{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;line-height:normal}.vumcDirectLink:hover{background:#343944}.vumcDirectLink:focus-visible{outline:2px solid #d4af37;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -37,7 +38,7 @@
 <div class="player-area"><div id="playerWrap">
 <iframe id="livePlayer" title="Versailles UMC Scheduled and Live Worship" src="https://www.youtube.com/embed/0Q5Ofl0StuY?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
 </div></div>
-<div class="below-player">Welcome to worship at Versailles United Methodist Church. The next scheduled YouTube worship broadcast appears above, and the player updates automatically when a livestream begins. Need prayer? Use the Prayer tab. <a href="https://www.versaillesumc.org/">Visit our church website</a>.</div>
+<div class="below-player">Welcome to worship at Versailles United Methodist Church. The next scheduled YouTube worship broadcast appears above, and the player updates automatically when a livestream begins. Need prayer? Select the Prayer button. <a href="https://www.versaillesumc.org/">Visit our church website</a>.</div>
 </main>
 <aside id="vumcSidebar"><div id="vumcSidebarInner">
 <div class="vumcTabs" role="tablist" aria-label="Worship tools">
@@ -45,8 +46,8 @@
 <button id="notesTabBtn" class="vumcTabBtn" data-tab="notes" hidden>Sermon Notes</button>
 <button id="checkinTabBtn" class="vumcTabBtn" data-tab="checkin" hidden>Check In</button>
 <button id="chatTabBtn" class="vumcTabBtn" data-tab="chat" hidden>Live Chat</button>
-<button id="prayerTabBtn" class="vumcTabBtn" data-tab="prayer">Prayer</button>
-<button id="giveTabBtn" class="vumcTabBtn" data-tab="give">Give</button>
+<a id="prayerTabBtn" class="vumcTabBtn vumcDirectLink" href="https://versaillesumc.churchcenter.com/people/forms/554033" target="_blank" rel="noopener noreferrer" aria-label="Prayer (opens in a new tab)">Prayer</a>
+<a id="giveTabBtn" class="vumcTabBtn vumcDirectLink" href="https://versaillesumc.churchcenter.com/giving" target="_blank" rel="noopener noreferrer" aria-label="Give (opens in a new tab)">Give</a>
 </div>
 <section id="tab-services" class="vumcTabPane"><div class="vumcCard">
 <div class="vumcLiveChatHeader"><h3>Choose a Worship Service</h3><p>Select an available worship broadcast.</p></div>
@@ -57,8 +58,8 @@
 <section id="tab-notes" class="vumcTabPane" hidden><div class="vumcCard"><iframe id="vumcNotesFrame" loading="lazy" src="https://sermon.versaillesumc.org" title="Sermon Notes"></iframe></div></section>
 <section id="tab-checkin" class="vumcTabPane" hidden><div class="vumcFormCard"><h3>Check In for Worship</h3><p>Let us know you're here through Church Center.</p><a class="vumcSubmitBtn" href="https://versaillesumc.churchcenter.com/people/forms/859778" data-open-in-church-center-modal="true">Check In Now</a><div class="vumcHelp">Available during worship.</div></div></section>
 <section id="tab-chat" class="vumcTabPane" hidden><div class="vumcLiveChatCard"><div class="vumcLiveChatHeader"><div class="vumcLiveBadge"><span class="vumcLiveDot"></span>Worship Chat</div><h3>VUMC Live Chat</h3><p>Say hello, share where you're worshiping from, and connect with others.</p></div><div id="chatMessages" class="chatMessages" aria-live="polite"></div><div class="chatInputArea"><input id="chatName" type="text" maxlength="80" placeholder="Your name" aria-label="Your name"><textarea id="chatMessage" maxlength="2000" placeholder="Type your message..." aria-label="Your message"></textarea><button id="sendChatBtn" class="vumcSubmitBtn" type="button">Send Message</button><div id="chatStatus" class="chatStatus" role="status"></div><div class="chatSmall">Chat is recorded for pastoral care, follow-up, protection, and connection.</div></div></div></section>
-<section id="tab-prayer" class="vumcTabPane"><div class="vumcFormCard"><h3>Prayer Request</h3><p>You do not have to carry this alone. Share your request and let us pray with you.</p><a class="vumcSubmitBtn" href="https://versaillesumc.churchcenter.com/people/forms/554033" data-open-in-church-center-modal="true">Open Prayer Form</a><div class="vumcHelp">Submit a prayer request through Church Center at any time.</div></div></section>
-<section id="tab-give" class="vumcTabPane" hidden><div class="vumcFormCard"><h3>Give Online</h3><p>Support the ministry of Versailles United Methodist Church through Church Center Giving.</p><a class="vumcSubmitBtn" href="https://versaillesumc.churchcenter.com/giving" data-open-in-church-center-modal="true">Open Giving Form</a><div class="vumcHelp">Giving is available anytime through secure Church Center Giving.</div></div></section>
+
+
 </div></aside>
 </div>
 <script>
@@ -172,14 +173,14 @@ async function refreshYouTubeBroadcast(){
     el('serviceStatus').textContent='Unable to refresh the schedule right now. The current video remains available.';
   }
 }
-function activateTab(tab){document.querySelectorAll('.vumcTabBtn').forEach(b=>{const active=b.dataset.tab===tab&&!b.hidden;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});document.querySelectorAll('.vumcTabPane').forEach(p=>{p.hidden=p.id!=='tab-'+tab;});}
-function setupVisibility(){const show=shouldShowSundayTools();for(const tab of ['notes','checkin','chat'])el(tab+'TabBtn').hidden=!show;const active=document.querySelector('.vumcTabBtn.active');if(!active||active.hidden)activateTab(show?'chat':'prayer');}
+function activateTab(tab){document.querySelectorAll('.vumcTabBtn[data-tab]').forEach(b=>{const active=b.dataset.tab===tab&&!b.hidden;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});document.querySelectorAll('.vumcTabPane').forEach(p=>{p.hidden=p.id!=='tab-'+tab;});}
+function setupVisibility(){const show=shouldShowSundayTools();for(const tab of ['notes','checkin','chat'])el(tab+'TabBtn').hidden=!show;const active=document.querySelector('.vumcTabBtn.active');if(!active||active.hidden)activateTab(show?'chat':'services');}
 function detectMessageType(s){const m=String(s||'').toLowerCase();if(/struggling|suicide|hurt myself|can't go on|depressed|abuse/.test(m))return'care';if(/pray|prayer|praying/.test(m))return'prayer';if(/first time|first-time|new here|visitor/.test(m))return'guest';return'normal';}
 function renderMessages(messages){const box=el('chatMessages');box.replaceChildren();(Array.isArray(messages)?messages:[]).forEach(entry=>{const d=document.createElement('div'),meta=document.createElement('div');const type=['prayer','care','guest'].includes(entry.type)?entry.type:'normal';d.className='chatBubble '+(type==='guest'?'guestType':type==='normal'?(entry.role==='host'?'host':'guest'):type);meta.className='chatMeta';meta.textContent=(entry.time||'')+' • '+(entry.name||'Guest');d.append(meta,document.createTextNode(String(entry.message||'')));box.append(d);});box.scrollTop=box.scrollHeight;}
 async function loadChatMessages(){if(!shouldShowSundayTools())return;try{const d=await getJSON(CHAT_BACKEND_URL+'?action=getMessages&cacheBust='+Date.now());renderMessages(d.messages||[]);}catch(e){}}
 async function sendChatMessage(){if(!shouldShowSundayTools()||chatBusy)return;const message=el('chatMessage').value.trim();if(!message)return;chatBusy=true;el('sendChatBtn').disabled=true;el('chatStatus').textContent='Sending…';try{await fetch(CHAT_BACKEND_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'postMessage',name:el('chatName').value.trim()||'Guest',message,role:'guest',type:detectMessageType(message),page:'VUMC Watch Live',timestamp:new Date().toISOString()})});el('chatMessage').value='';el('chatStatus').textContent='Message submitted. It may take a moment to appear.';setTimeout(loadChatMessages,1200);}catch(e){el('chatStatus').textContent='Unable to send. Please try again.';}finally{chatBusy=false;el('sendChatBtn').disabled=false;}}
 async function refreshAll(){await checkYouTubeLiveStatus();setupVisibility();await loadChatMessages();}
-document.querySelectorAll('.vumcTabBtn').forEach(b=>b.addEventListener('click',()=>{if(!b.hidden)activateTab(b.dataset.tab);}));
+document.querySelectorAll('.vumcTabBtn[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(!b.hidden)activateTab(b.dataset.tab);}));
 el('sendChatBtn').addEventListener('click',sendChatMessage);
 el('chatMessage').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage();}});
 activateTab('services');renderServiceChoices();refreshAll();refreshYouTubeBroadcast();setInterval(refreshAll,60000);setInterval(loadChatMessages,10000);setInterval(refreshYouTubeBroadcast,45000);
