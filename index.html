@@ -41,16 +41,17 @@
 .player-offline:has(.schedule-event:nth-child(2)) .event-time{font-size:15px;padding:5px 12px}
 @media(max-width:600px){.player-shell{min-height:260px}.player-offline{padding:18px}.advent .schedule-inner{width:76%}.event-name{font-size:21px}}
 </style>
-</head>
+<style>
+.cf-standby{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vw,28px);padding:4%;text-align:center;background:linear-gradient(35deg,#071c37,#17466d 65%,#2875a0);color:#fff;font-family:Arial,sans-serif;z-index:1}
+.cf-standby[hidden]{display:none!important}.cf-standby svg{width:14%;max-width:110px;color:#a9d8f4}.cf-standby p{margin:0;color:#fff;font-size:clamp(12px,2.1vw,25px);line-height:1.35}.cf-pill{display:inline-flex;align-items:center;gap:10px;border:1px solid #ffffff55;border-radius:99px;background:#ffffff12;padding:8px 16px;font-size:clamp(9px,1.2vw,14px);letter-spacing:.06em}.cf-pill i{width:9px;height:9px;border-radius:50%;background:#a9d8f4;animation:cf-pulse 2s infinite}.cf-motto{font-size:clamp(9px,1.3vw,16px);letter-spacing:.28em;color:#a9d8f4}.cf-choice{display:block;padding:10px;margin:5px 0;color:#fff;background:#263d58;border:1px solid #ffffff55;border-radius:8px;text-decoration:none;cursor:pointer}.cf-choice[aria-pressed=true]{border-color:#a9d8f4}@keyframes cf-pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.cf-pill i{animation:none}}
+</style></head>
 <body>
 <header class="site-header"><div class="site-header-inner"><div class="brand"><a href="/">VUMC Online</a></div><nav class="nav-links" aria-label="Main navigation"><a href="/watch">Worship</a><a href="/community">Community</a><a href="/support">Give</a></nav></div></header>
 <div class="topbar">VUMC Online is an extension of the ministry and community of Versailles United Methodist Church</div>
 <section class="hero"><div class="wrap"><div class="hero-grid">
 <div class="hero-copy"><h1>Worship Anywhere.<br>Belong Everywhere.</h1><p>VUMC Online is the digital campus of Versailles United Methodist Church.</p><a id="joinWorshipBtn" class="btn" href="/watch">Join Worship</a></div>
 <div class="player-shell"><iframe id="heroLiveFrame" class="player-frame" title="Versailles UMC live worship" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
-<div id="heroOffline" class="player-offline"><div class="schedule-inner">
-<p id="scheduleDate" class="schedule-date">Upcoming Worship</p><div id="scheduleEvents" class="schedule-events" aria-live="polite"><p class="schedule-message">Loading worship schedule…</p></div>
-</div></div></div></div></div></section>
+</div></div></div></div></section><div style="max-width:600px;margin:0 auto;padding:0 20px;color:#333"><div id="heroChoices"></div><p id="heroStatus" role="status" style="font-size:13px"></p></div>
 <div class="cards-wrap"><section class="cards">
 <a class="card watch" href="/watch"><div class="eyebrow">Watch</div><h3>Join worship</h3><p>Gather with us live on Sundays or revisit worship throughout the week.</p></a>
 <a class="card prayer" href="https://versaillesumc.churchcenter.com/people/forms/554033" data-open-in-church-center-modal="true"><div class="eyebrow">Prayer</div><h3>Share a request</h3><p>Receive prayer and pastoral care wherever you are.</p></a>
@@ -58,29 +59,34 @@
 </section></div>
 <script>
 'use strict';
-const CHURCH_TIME_ZONE='America/New_York';
-const PCO_WORSHIP_URL='https://script.google.com/macros/s/AKfycbzOXN6-dZe3yL4xuCXL-gcUkj9clpFSjn5h1nrmwHh6vSMDxX4Dgf75ya47FnYYCxX6/exec';
-const LIVE_STATUS_URL='https://script.google.com/macros/s/AKfycbxClNiX6jIT7ykEIox3Qw-dzynO4TgGhqbdTTzOzESS9C8ZxCRNiLLAuc3bSYFKVbg/exec';
-function parseEventDate(raw){if(!raw)return null;const s=String(raw);const d=new Date(s);if(!Number.isNaN(d.getTime()))return d;return null;}
-function eventDateKey(event){const raw=event.date||event.startDate||event.start_date||event.starts_at||event.startsAt||event.start||event.start_time||event.startTime||'';const m=String(raw).match(/^\d{4}-\d{2}-\d{2}/);if(m)return m[0];const d=parseEventDate(raw);return d?new Intl.DateTimeFormat('en-CA',{timeZone:CHURCH_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(d):'';}
-function formatDay(key){if(!key)return'Upcoming Worship';const d=new Date(key+'T12:00:00');return Number.isNaN(d.getTime())?'Upcoming Worship':new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:CHURCH_TIME_ZONE}).format(d);}
-function formatTime(raw){if(raw===null||raw===undefined)return'';const s=String(raw).trim();if(!s)return'';if(/\b(am|pm)\b/i.test(s))return s.replace(/\s+/g,' ').toUpperCase();const clock=s.match(/(?:^|T)(\d{1,2}):(\d{2})(?::\d{2})?(?:$|[Z+-])/);if(clock&&s.includes('T')){const d=parseEventDate(s);if(d)return new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:CHURCH_TIME_ZONE}).format(d);}const m=s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);if(m){const h=Number(m[1]);return (h%12||12)+':'+m[2]+' '+(h>=12?'PM':'AM');}return s;}
-function normalizeEvent(event){if(!event||typeof event!=='object')return null;const a=event.attributes||{};const title=event.title||event.name||event.summary||a.name||a.title||event.label||'Worship Service';const rawTime=event.time||event.startTime||event.start_time||event.starts_at||event.startsAt||a.starts_at||a.start_time||a.startTime||'';return{title:String(title),time:formatTime(rawTime),date:eventDateKey({...a,...event})};}
-function setAdvent(key){const year=Number(key.slice(0,4));const christmas=new Date(Date.UTC(year,11,25));const first=new Date(christmas);first.setUTCDate(25-(christmas.getUTCDay()||7)-21);document.getElementById('heroOffline').classList.toggle('advent',key>=first.toISOString().slice(0,10)&&key<year+'-12-25');}
-function renderSchedule(data){const box=document.getElementById('scheduleEvents');box.replaceChildren();if(data&&data.ok===false)throw new Error('Calendar returned an error');let raw=Array.isArray(data)?data:(data.events||data.services||data.items||data.data||[]);if(!Array.isArray(raw)&&raw&&Array.isArray(raw.events))raw=raw.events;if(!Array.isArray(raw))raw=[];const all=raw.map(normalizeEvent).filter(Boolean);const today=new Intl.DateTimeFormat('en-CA',{timeZone:CHURCH_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const dates=all.map(e=>e.date).filter(x=>x&&x>=today).sort();const target=dates[0]||(data.date&&String(data.date).slice(0,10))||all[0]?.date||'';setAdvent(target||today);const events=target?all.filter(e=>!e.date||e.date===target):all;document.getElementById('scheduleDate').textContent=target?formatDay(target):(data.label||'Upcoming Worship');if(!events.length){const p=document.createElement('p');p.className='schedule-message';p.textContent='Worship times will be posted here soon. Please check back for the next service.';box.append(p);return;}events.slice(0,5).forEach(event=>{const row=document.createElement('div');row.className='schedule-event';const name=document.createElement('span');name.className='event-name';name.textContent=event.title;const time=document.createElement('span');time.className='event-time';time.textContent=event.time||'See Calendar';row.append(name,time);box.append(row);});}
-
-async function loadWorshipSchedule(){
-try{const res=await fetch(PCO_WORSHIP_URL+'?action=worship&t='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('Calendar unavailable');renderSchedule(await res.json());}
-catch(e){document.getElementById('scheduleDate').textContent='Upcoming Worship';document.getElementById('scheduleEvents').innerHTML='<p class="schedule-message">The worship schedule is temporarily unavailable. Please visit our Worship page for updates.</p>';}
+function startVumcCloudflare(frame,choices,status,onChange){
+ const inputs=[{name:'Traditional Worship',id:'3e64f6da8ea1c4efef23ff9122a81e78'},{name:'Contemporary Worship',id:'889e63d8f9e4f664d1dd06ce88eda755'}];
+ const base='https://customer-3a4f3x5payn9i3iw.cloudflarestream.com/';
+ const standby=document.createElement('div');standby.className='cf-standby';
+ standby.innerHTML='<svg viewBox="0 0 80 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 7 Q-2 32 18 57 M62 7 Q82 32 62 57 M29 18 Q17 32 29 46 M51 18 Q63 32 51 46"/></g><circle cx="40" cy="32" r="6" fill="currentColor"/></svg><p>Our worship broadcast will begin here automatically.</p><span class="cf-pill"><i></i> WAITING FOR BROADCAST</span><span class="cf-motto">LOVE LIKE JESUS</span>';
+ frame.parentElement.append(standby);frame.style.display='none';
+ let active=null,live=[],busy=false,misses=0;
+ function render(){
+  const next=live.find(x=>x.id===active)||live[0]||null;
+  if(next?.id!==active){active=next?.id||null;if(active){frame.src=base+active+'/iframe?autoplay=true&muted=true';}else frame.removeAttribute('src');}
+  frame.style.display=active?'block':'none';standby.hidden=!!active;
+  choices.replaceChildren();
+  if(live.length>1)for(const x of live){const b=document.createElement('button');b.type='button';b.className='cf-choice';b.textContent=x.name;b.setAttribute('aria-pressed',String(x.id===active));b.onclick=()=>{if(active!==x.id){active=null;live=[x,...live.filter(y=>y!==x)];render();}};choices.append(b);}
+  status.textContent=next?'Live now · '+next.name:'Waiting for worship broadcast.';
+  onChange?.(!!active);
+ }
+ async function check(){
+  if(busy)return;busy=true;
+  try{
+   const results=await Promise.all(inputs.map(async x=>{const c=new AbortController();const timer=setTimeout(()=>c.abort(),8000);try{const r=await fetch(base+x.id+'/lifecycle',{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('Status unavailable');const d=await r.json();if(typeof d.live!=='boolean')throw Error('Invalid status');return {...x,live:d.live};}catch(e){return {...x,live:null};}finally{clearTimeout(timer);}}));
+   const found=results.filter(x=>x.live===true);
+   if(found.length){misses=0;live=found;if(active&&results.some(x=>x.id===active&&x.live===null))live.push(inputs.find(x=>x.id===active));render();}
+   else if(results.every(x=>x.live===false)){if(!active||++misses>=2){live=[];render();}}
+   else {status.textContent='Checking live broadcast status. If needed, open a player directly.';if(!active){choices.replaceChildren();for(const x of inputs){const a=document.createElement('a');a.className='cf-choice';a.href=base+x.id+'/iframe';a.target='_blank';a.rel='noopener';a.textContent=x.name;choices.append(a);}}}
+  }finally{busy=false;}
+ }
+ render();check();setInterval(check,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
 }
-let currentVideo='';
-async function checkLive(){
-const frame=document.getElementById('heroLiveFrame'),offline=document.getElementById('heroOffline'),btn=document.getElementById('joinWorshipBtn');
-try{const res=await fetch(LIVE_STATUS_URL+'?t='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('Live status unavailable');const data=await res.json();
-if(data.live&&/^[\w-]{11}$/.test(data.videoId||'')){if(currentVideo!==data.videoId){currentVideo=data.videoId;frame.src='https://www.youtube.com/embed/'+data.videoId+'?autoplay=1&mute=1&playsinline=1';}frame.style.display='block';offline.style.display='none';btn.textContent='Watch Live';btn.classList.add('btn-live');return;}
-}catch(e){console.warn('Live status check failed',e);}
-frame.style.display='none';offline.style.display='flex';btn.textContent='Join Worship';btn.classList.remove('btn-live');if(currentVideo){frame.removeAttribute('src');currentVideo='';}
-}
-loadWorshipSchedule();checkLive();setInterval(checkLive,30000);setInterval(loadWorshipSchedule,300000);
+startVumcCloudflare(document.getElementById('heroLiveFrame'),document.getElementById('heroChoices'),document.getElementById('heroStatus'),live=>{const btn=document.getElementById('joinWorshipBtn');btn.textContent=live?'Watch Live':'Join Worship';btn.classList.toggle('btn-live',live);});
 </script>
 </body></html>
