@@ -29,16 +29,19 @@
 .service-status{color:#c9cdd6;font-size:12px;line-height:1.5;padding:0 16px 16px}
 .vumcDirectLink{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;line-height:normal}.vumcDirectLink:hover{background:#343944}.vumcDirectLink:focus-visible{outline:2px solid #d4af37;outline-offset:2px}
 </style>
-</head>
+<style>
+.cf-standby{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vw,28px);padding:4%;text-align:center;background:linear-gradient(35deg,#071c37,#17466d 65%,#2875a0);color:#fff;font-family:Arial,sans-serif;z-index:1}
+.cf-standby[hidden]{display:none!important}.cf-standby svg{width:14%;max-width:110px;color:#a9d8f4}.cf-standby p{margin:0;color:#fff;font-size:clamp(12px,2.1vw,25px);line-height:1.35}.cf-pill{display:inline-flex;align-items:center;gap:10px;border:1px solid #ffffff55;border-radius:99px;background:#ffffff12;padding:8px 16px;font-size:clamp(9px,1.2vw,14px);letter-spacing:.06em}.cf-pill i{width:9px;height:9px;border-radius:50%;background:#a9d8f4;animation:cf-pulse 2s infinite}.cf-motto{font-size:clamp(9px,1.3vw,16px);letter-spacing:.28em;color:#a9d8f4}.cf-choice{display:block;padding:10px;margin:5px 0;color:#fff;background:#263d58;border:1px solid #ffffff55;border-radius:8px;text-decoration:none;cursor:pointer}.cf-choice[aria-pressed=true]{border-color:#a9d8f4}@keyframes cf-pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.cf-pill i{animation:none}}
+</style><style>#playerWrap{position:relative;aspect-ratio:16/9}#livePlayer{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
 <body>
 <div class="topbar">VUMC Online is an extension of the ministry and community of Versailles United Methodist Church</div>
 <header class="nav-shell"><nav class="nav"><div class="brand"><a href="/">VUMC Online</a></div><div class="nav-links"><a class="active" href="/watch">Worship</a><a href="/community">Community</a><a href="/support">Give</a></div></nav></header>
 <div id="vumcShell">
 <main>
 <div class="player-area"><div id="playerWrap">
-<iframe id="livePlayer" title="Versailles UMC Scheduled and Live Worship" src="https://www.youtube.com/embed/0Q5Ofl0StuY?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+<iframe id="livePlayer" title="Versailles UMC Scheduled and Live Worship" style="display:none" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
 </div></div>
-<div class="below-player">Welcome to worship at Versailles United Methodist Church. The next scheduled YouTube worship broadcast appears above, and the player updates automatically when a livestream begins. Need prayer? Select the Prayer button. <a href="https://www.versaillesumc.org/">Visit our church website</a>.</div>
+<div class="below-player">Welcome to worship at Versailles United Methodist Church. The live worship broadcast appears automatically when streaming begins. Need prayer? Select the Prayer button. <a href="https://www.versaillesumc.org/">Visit our church website</a>.</div>
 </main>
 <aside id="vumcSidebar"><div id="vumcSidebarInner">
 <div class="vumcTabs" role="tablist" aria-label="Worship tools">
@@ -50,10 +53,10 @@
 <a id="giveTabBtn" class="vumcTabBtn vumcDirectLink" href="https://versaillesumc.churchcenter.com/giving" data-open-in-church-center-modal="true" aria-label="Give (opens a popup)">Give</a>
 </div>
 <section id="tab-services" class="vumcTabPane"><div class="vumcCard">
-<div class="vumcLiveChatHeader"><h3>Choose a Worship Service</h3><p>Select an available worship broadcast.</p></div>
-<div id="serviceChoices" class="service-list" aria-label="Upcoming worship broadcasts">
-<p class="service-intro">Loading scheduled broadcasts…</p>
-</div><div id="serviceStatus" class="service-status" role="status">The player follows the next or live broadcast.</div>
+<div class="vumcLiveChatHeader"><h3>Live Worship</h3><p>The active broadcast is selected automatically.</p></div>
+<div id="serviceChoices" class="service-list" aria-label="Live worship broadcasts">
+<p class="service-intro">Waiting for worship broadcast.</p>
+</div><div id="serviceStatus" class="service-status" role="status">Waiting for worship broadcast.</div>
 </div></section>
 <section id="tab-notes" class="vumcTabPane" hidden><div class="vumcCard"><iframe id="vumcNotesFrame" loading="lazy" src="https://sermon.versaillesumc.org" title="Sermon Notes"></iframe></div></section>
 <section id="tab-checkin" class="vumcTabPane" hidden><div class="vumcFormCard"><h3>Check In for Worship</h3><p>Let us know you're here through Church Center.</p><a class="vumcSubmitBtn" href="https://versaillesumc.churchcenter.com/people/forms/859778" data-open-in-church-center-modal="true">Check In Now</a><div class="vumcHelp">Available during worship.</div></div></section>
@@ -65,8 +68,6 @@
 <script>
 'use strict';
 const CHAT_BACKEND_URL='https://script.google.com/macros/s/AKfycbzWN8Xi7xUFa_gjg4XHuD_yEEkaKLwrnXFI8d_XQMW4-KQRUlVPVmxcjfcgC0gMNMewsg/exec';
-const YOUTUBE_DISCOVERY_URL='https://script.google.com/macros/s/AKfycbz7uxgtPT0UTDuFPEY3YoZyTgmOO1x5cDyc1Y4LaaztBAR9t0tNCp6bmb5hoWX819Cx/exec';
-const FALLBACK_VIDEO_ID='0Q5Ofl0StuY';
 const FORCE_CHAT_OPEN_FOR_TESTING=false;
 const CHURCH_TIME_ZONE='America/New_York';
 let isActuallyLive=false;
@@ -76,102 +77,33 @@ function churchNow(){const p=new Intl.DateTimeFormat('en-US',{timeZone:CHURCH_TI
 function isSundayServiceWindow(){const t=churchNow();return t.day==='Sun'&&t.minutes>=570&&t.minutes<=720;}
 function shouldShowSundayTools(){return FORCE_CHAT_OPEN_FOR_TESTING||isActuallyLive||isSundayServiceWindow();}
 async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('Request failed');return r.json();}
-async function checkYouTubeLiveStatus(){if(FORCE_CHAT_OPEN_FOR_TESTING){isActuallyLive=true;return;}try{const d=await getJSON(CHAT_BACKEND_URL+'?action=status&cacheBust='+Date.now());isActuallyLive=!!d.live;}catch(e){isActuallyLive=false;}}
-let currentVideoId=FALLBACK_VIDEO_ID;
-let manualVideoId=null;
-let discoveredStreams=[];
-let discoveryReady=false;
-function validVideoId(id){return typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);}
-function streamId(stream){return stream?.videoId||stream?.id||'';}
-function streamIsLive(stream){return stream?.broadcastStatus==='live'||stream?.live===true;}
-function streamTime(stream){return Date.parse(stream?.scheduledStartTime||stream?.actualStartTime||'')||0;}
-function formatServiceDate(stream){const time=streamTime(stream);return time?new Intl.DateTimeFormat('en-US',{timeZone:CHURCH_TIME_ZONE,weekday:'short',month:'short',day:'numeric'}).format(new Date(time)):'';}
-function formatServiceTime(stream){const time=streamTime(stream);return time?new Intl.DateTimeFormat('en-US',{timeZone:CHURCH_TIME_ZONE,hour:'numeric',minute:'2-digit'}).format(new Date(time)):'';}
-function chooseBroadcast(data){
-  if(!data||data.ok===false)return null;
-  const streams=Array.isArray(data.streams)?data.streams:[];
-  const live=streams.find(streamIsLive);
-  const upcoming=streams.filter(s=>s.broadcastStatus==='upcoming'||(streamTime(s)>Date.now()))
-    .sort((a,b)=>streamTime(a)-streamTime(b))[0];
-  const selected=live||upcoming||data.selected;
-  const id=streamId(selected)||data.videoId;
-  return validVideoId(id)?id:null;
-}
-function setBroadcast(id){
-  if(!validVideoId(id)||id===currentVideoId)return;
-  currentVideoId=id;
-  el('livePlayer').src='https://www.youtube.com/embed/'+encodeURIComponent(id)+'?rel=0&playsinline=1';
-}
-function serviceKind(stream){
-  const text=String(stream?.title||'').toLowerCase();
-  if(/traditional|9[:.]?30/.test(text))return 'traditional';
-  if(/contemporary|10[:.]?30/.test(text))return 'contemporary';
-  const d=streamTime(stream);
-  if(d){const parts=new Intl.DateTimeFormat('en-US',{timeZone:CHURCH_TIME_ZONE,hour:'numeric',minute:'2-digit',hour12:false}).formatToParts(new Date(d));const get=k=>parts.find(p=>p.type===k)?.value||'';const mins=(Number(get('hour'))%24)*60+Number(get('minute'));if(mins===570)return 'traditional';if(mins===630)return 'contemporary';}
-  return null;
-}
-function serviceOptions(streams){
-  const usable=streams.filter(s=>validVideoId(streamId(s))&&(streamIsLive(s)||String(s.broadcastStatus).toLowerCase()==='upcoming'&&streamTime(s)>0)).sort((a,b)=>streamTime(a)-streamTime(b));
-  const day=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(streamTime(s)||Date.now()));
-  const first=usable.find(streamIsLive)||usable[0];
-  if(!first)return [];
-  const seen=new Set();
-  return usable.filter(s=>day(s)===day(first)||streamIsLive(s)).filter(s=>{const id=streamId(s);if(seen.has(id))return false;seen.add(id);return true;}).map(stream=>({kind:serviceKind(stream),stream}));
-}
-function renderServiceChoices(){
-  const root=el('serviceChoices');root.replaceChildren();
-  const options=serviceOptions(discoveredStreams);
-  if(!options.length){const p=document.createElement('p');p.className='service-intro';p.textContent=discoveryReady?'Check back soon for our next worship broadcast.':'Checking upcoming worship broadcasts…';root.append(p);el('serviceStatus').textContent='';return;}
-  el('serviceStatus').textContent=options.length===1?'Showing the available worship broadcast.':'Select a service to switch videos.';
-  for(const {kind,stream} of options){
-    const btn=document.createElement('button');btn.type='button';btn.className='service-choice';
-    const id=streamId(stream);const active=id===currentVideoId;
-    btn.setAttribute('aria-pressed',String(active));btn.disabled=!stream;
-    const left=document.createElement('span'),name=document.createElement('strong'),date=document.createElement('small'),time=document.createElement('span');
-    name.textContent=stream.title||'Worship Service';
-    date.textContent=stream?(streamIsLive(stream)?'Live now · ':'')+formatServiceDate(stream):discoveryReady?'No upcoming broadcast found':'Checking YouTube schedule…';
-    time.className='service-time';time.textContent=stream?formatServiceTime(stream):(kind==='traditional'?'9:30 AM':'10:30 AM');
-    left.append(name,date);btn.append(left,time);
-    if(stream)btn.addEventListener('click',()=>{
-      manualVideoId=id;
-      setBroadcast(id);
-      renderServiceChoices();
-      el('serviceStatus').textContent='Showing '+name.textContent+(options.length>1?'. Select another service to switch videos.':'.');
-    });
-    root.append(btn);
-  }
-}
-function discoverViaJSONP(){
-  return new Promise((resolve,reject)=>{
-    const callback='vumcEcampusYouTube_'+Date.now()+'_'+Math.floor(Math.random()*10000);
-    const script=document.createElement('script');
-    let done=false;
-    const finish=(err,value)=>{if(done)return;done=true;clearTimeout(timeout);delete window[callback];script.remove();err?reject(err):resolve(value);};
-    window[callback]=data=>finish(null,data);
-    script.onerror=()=>finish(new Error('YouTube discovery JSONP unavailable'));
-    const timeout=setTimeout(()=>finish(new Error('YouTube discovery timed out')),9000);
-    script.src=YOUTUBE_DISCOVERY_URL+'?callback='+encodeURIComponent(callback)+'&t='+Date.now();
-    document.head.appendChild(script);
-  });
-}
-async function refreshYouTubeBroadcast(){
+function startVumcCloudflare(frame,choices,status,onChange){
+ const inputs=[{name:'Traditional Worship',id:'3e64f6da8ea1c4efef23ff9122a81e78'},{name:'Contemporary Worship',id:'889e63d8f9e4f664d1dd06ce88eda755'}];
+ const base='https://customer-3a4f3x5payn9i3iw.cloudflarestream.com/';
+ const standby=document.createElement('div');standby.className='cf-standby';
+ standby.innerHTML='<svg viewBox="0 0 80 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 7 Q-2 32 18 57 M62 7 Q82 32 62 57 M29 18 Q17 32 29 46 M51 18 Q63 32 51 46"/></g><circle cx="40" cy="32" r="6" fill="currentColor"/></svg><p>Our worship broadcast will begin here automatically.</p><span class="cf-pill"><i></i> WAITING FOR BROADCAST</span><span class="cf-motto">LOVE LIKE JESUS</span>';
+ frame.parentElement.append(standby);frame.style.display='none';
+ let active=null,live=[],busy=false,misses=0;
+ function render(){
+  const next=live.find(x=>x.id===active)||live[0]||null;
+  if(next?.id!==active){active=next?.id||null;if(active){frame.src=base+active+'/iframe?autoplay=true&muted=true';}else frame.removeAttribute('src');}
+  frame.style.display=active?'block':'none';standby.hidden=!!active;
+  choices.replaceChildren();
+  if(live.length>1)for(const x of live){const b=document.createElement('button');b.type='button';b.className='cf-choice';b.textContent=x.name;b.setAttribute('aria-pressed',String(x.id===active));b.onclick=()=>{if(active!==x.id){active=null;live=[x,...live.filter(y=>y!==x)];render();}};choices.append(b);}
+  status.textContent=next?'Live now · '+next.name:'Waiting for worship broadcast.';
+  onChange?.(!!active);
+ }
+ async function check(){
+  if(busy)return;busy=true;
   try{
-    let data;
-    try{data=await getJSON(YOUTUBE_DISCOVERY_URL+'?t='+Date.now());}
-    catch(e){data=await discoverViaJSONP();}
-    if(!data||data.ok===false)throw new Error('YouTube discovery response unavailable');
-    discoveredStreams=Array.isArray(data.streams)?data.streams:[];
-    discoveryReady=true;
-    const validIds=new Set(serviceOptions(discoveredStreams).map(o=>streamId(o.stream)));
-    if(manualVideoId&&!validIds.has(manualVideoId))manualVideoId=null;
-    const live=discoveredStreams.find(s=>streamIsLive(s)&&validVideoId(streamId(s)));const next=streamId(live)||manualVideoId||chooseBroadcast(data);if(live)manualVideoId=null;
-    if(next)setBroadcast(next);
-    renderServiceChoices();
-  }catch(e){
-    console.warn('VUMC YouTube discovery unavailable; retaining current video.',e);
-    renderServiceChoices();
-    el('serviceStatus').textContent='Unable to refresh the schedule right now. The current video remains available.';
-  }
+   const results=await Promise.all(inputs.map(async x=>{const c=new AbortController();const timer=setTimeout(()=>c.abort(),8000);try{const r=await fetch(base+x.id+'/lifecycle',{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('Status unavailable');const d=await r.json();if(typeof d.live!=='boolean')throw Error('Invalid status');return {...x,live:d.live};}catch(e){return {...x,live:null};}finally{clearTimeout(timer);}}));
+   const found=results.filter(x=>x.live===true);
+   if(found.length){misses=0;live=found;if(active&&results.some(x=>x.id===active&&x.live===null))live.push(inputs.find(x=>x.id===active));render();}
+   else if(results.every(x=>x.live===false)){if(!active||++misses>=2){live=[];render();}}
+   else {status.textContent='Checking live broadcast status. If needed, open a player directly.';if(!active){choices.replaceChildren();for(const x of inputs){const a=document.createElement('a');a.className='cf-choice';a.href=base+x.id+'/iframe';a.target='_blank';a.rel='noopener';a.textContent=x.name;choices.append(a);}}}
+  }finally{busy=false;}
+ }
+ render();check();setInterval(check,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
 }
 function activateTab(tab){document.querySelectorAll('.vumcTabBtn[data-tab]').forEach(b=>{const active=b.dataset.tab===tab&&!b.hidden;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});document.querySelectorAll('.vumcTabPane').forEach(p=>{p.hidden=p.id!=='tab-'+tab;});}
 function setupVisibility(){const show=shouldShowSundayTools();for(const tab of ['notes','checkin','chat'])el(tab+'TabBtn').hidden=!show;const active=document.querySelector('.vumcTabBtn.active');if(!active||active.hidden)activateTab(show?'chat':'services');}
@@ -179,11 +111,11 @@ function detectMessageType(s){const m=String(s||'').toLowerCase();if(/struggling
 function renderMessages(messages){const box=el('chatMessages');box.replaceChildren();(Array.isArray(messages)?messages:[]).forEach(entry=>{const d=document.createElement('div'),meta=document.createElement('div');const type=['prayer','care','guest'].includes(entry.type)?entry.type:'normal';d.className='chatBubble '+(type==='guest'?'guestType':type==='normal'?(entry.role==='host'?'host':'guest'):type);meta.className='chatMeta';meta.textContent=(entry.time||'')+' • '+(entry.name||'Guest');d.append(meta,document.createTextNode(String(entry.message||'')));box.append(d);});box.scrollTop=box.scrollHeight;}
 async function loadChatMessages(){if(!shouldShowSundayTools())return;try{const d=await getJSON(CHAT_BACKEND_URL+'?action=getMessages&cacheBust='+Date.now());renderMessages(d.messages||[]);}catch(e){}}
 async function sendChatMessage(){if(!shouldShowSundayTools()||chatBusy)return;const message=el('chatMessage').value.trim();if(!message)return;chatBusy=true;el('sendChatBtn').disabled=true;el('chatStatus').textContent='Sending…';try{await fetch(CHAT_BACKEND_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'postMessage',name:el('chatName').value.trim()||'Guest',message,role:'guest',type:detectMessageType(message),page:'VUMC Watch Live',timestamp:new Date().toISOString()})});el('chatMessage').value='';el('chatStatus').textContent='Message submitted. It may take a moment to appear.';setTimeout(loadChatMessages,1200);}catch(e){el('chatStatus').textContent='Unable to send. Please try again.';}finally{chatBusy=false;el('sendChatBtn').disabled=false;}}
-async function refreshAll(){await checkYouTubeLiveStatus();setupVisibility();await loadChatMessages();}
+async function refreshAll(){setupVisibility();await loadChatMessages();}
 document.querySelectorAll('.vumcTabBtn[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(!b.hidden)activateTab(b.dataset.tab);}));
 el('sendChatBtn').addEventListener('click',sendChatMessage);
 el('chatMessage').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage();}});
-activateTab('services');renderServiceChoices();refreshAll();refreshYouTubeBroadcast();setInterval(refreshAll,60000);setInterval(loadChatMessages,10000);setInterval(refreshYouTubeBroadcast,45000);
+activateTab('services');startVumcCloudflare(el('livePlayer'),el('serviceChoices'),el('serviceStatus'),live=>{isActuallyLive=live;setupVisibility();});refreshAll();setInterval(refreshAll,60000);setInterval(loadChatMessages,10000);
 </script>
 </body>
 </html>
