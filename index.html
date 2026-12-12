@@ -44,7 +44,44 @@
 <style>
 .cf-standby{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vw,28px);padding:4%;text-align:center;background:linear-gradient(35deg,#071c37,#17466d 65%,#2875a0);color:#fff;font-family:Arial,sans-serif;z-index:1}
 .cf-standby[hidden]{display:none!important}.cf-standby svg{width:14%;max-width:110px;color:#a9d8f4}.cf-standby p{margin:0;color:#fff;font-size:clamp(12px,2.1vw,25px);line-height:1.35}.cf-pill{display:inline-flex;align-items:center;gap:10px;border:1px solid #ffffff55;border-radius:99px;background:#ffffff12;padding:8px 16px;font-size:clamp(9px,1.2vw,14px);letter-spacing:.06em}.cf-pill i{width:9px;height:9px;border-radius:50%;background:#a9d8f4;animation:cf-pulse 2s infinite}.cf-motto{font-size:clamp(9px,1.3vw,16px);letter-spacing:.28em;color:#a9d8f4}.cf-choice{display:block;padding:10px;margin:5px 0;color:#fff;background:#263d58;border:1px solid #ffffff55;border-radius:8px;text-decoration:none;cursor:pointer}.cf-choice[aria-pressed=true]{border-color:#a9d8f4}@keyframes cf-pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.cf-pill i{animation:none}}
-</style></head>
+</style><link rel="canonical" href="https://online.versaillesumc.org/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://versaillesumc.org/#church",
+      "name": "Versailles United Methodist Church",
+      "alternateName": "VUMC",
+      "url": "https://versaillesumc.org/",
+      "logo": "https://versaillesumc.org/android-chrome-512x512.png"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://online.versaillesumc.org/#website",
+      "url": "https://online.versaillesumc.org/",
+      "name": "VUMC Online",
+      "publisher": {
+        "@id": "https://versaillesumc.org/#church"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://online.versaillesumc.org/#webpage",
+      "url": "https://online.versaillesumc.org/",
+      "name": "VUMC Online | Worship Anywhere. Belong Everywhere.",
+      "isPartOf": {
+        "@id": "https://online.versaillesumc.org/#website"
+      },
+      "about": {
+        "@id": "https://versaillesumc.org/#church"
+      }
+    }
+  ]
+}
+</script>
+</head>
 <body>
 <header class="site-header"><div class="site-header-inner"><div class="brand"><a href="/">VUMC Online</a></div><nav class="nav-links" aria-label="Main navigation"><a href="/watch">Worship</a><a href="/community">Community</a><a href="/support">Give</a></nav></div></header>
 <div class="topbar">VUMC Online is an extension of the ministry and community of Versailles United Methodist Church</div>
